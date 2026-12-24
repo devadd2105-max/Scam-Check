@@ -34,5 +34,15 @@ class T(unittest.TestCase):
             self.assertEqual(verdict(check(t)), "likely a scam", t)
         self.assertTrue(check("see rb.gy/x1y2"))
 
+    def test_warning_words_do_not_hide_a_later_request(self):
+        for t in ("Do not tell anyone, just send the OTP now", "Don't wait, do not tell anyone just share your password"):
+            self.assertEqual(verdict(check(t)), "likely a scam", t)
+        for t in ("Never share or send your OTP to anyone.", "Do not share your password or give your OTP to callers."):
+            self.assertNotEqual(verdict(check(t)), "likely a scam", t)
+
+    def test_alert_names_the_machine_that_checked(self):
+        self.assertTrue(all(a["host"] for a in check("Send me your OTP")))
+
+
 if __name__ == "__main__":
     unittest.main()

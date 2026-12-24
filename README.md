@@ -12,6 +12,8 @@ Paste in a suspicious SMS or chat message and see which scam signs are in it: lo
 python3 -m scamcheck samples/parcel.txt
 ```
 
+Add `--json` for `defence-alert/1` lines. Their `host` is the computer that ran the check (change it with `--host`).
+
 It never opens a link and sends nothing anywhere. If you are unsure, call the ScamShield helpline on 1799.
 
 ## Test results
@@ -19,6 +21,7 @@ It gets all 15 messages in `tests/cases.json` right. Those messages were invente
 
 ## Limits
 - It has not been measured on real scam messages.
+- The warning filter is a simple rule. A request worded to look like a warning can be missed, and an unusual warning can be flagged.
 - A polite message with no link and no request yet, the usual start of a long con, passes.
 - English only, and it knows only the brands listed in the code.
 - It cannot read calls, and it does not watch your phone. You have to paste the message in.

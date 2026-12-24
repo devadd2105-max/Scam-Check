@@ -1,4 +1,4 @@
-"""python3 -m scamcheck [message.txt] [--sender ID] [--json]     (no file: paste the message, then Ctrl-D)"""
+"""python3 -m scamcheck [message.txt] [--sender ID] [--json] [--host NAME]     (no file: paste the message, then Ctrl-D)"""
 import argparse
 import sys
 
@@ -9,6 +9,7 @@ ap = argparse.ArgumentParser(prog="scam-check", usage=__doc__)
 ap.add_argument("file", nargs="?")
 ap.add_argument("--sender", default="")
 ap.add_argument("--json", action="store_true")
+ap.add_argument("--host", default="", help="machine name to put in the alerts (default: this computer)")
 a = ap.parse_args()
 if a.file:
     with open(a.file, encoding="utf-8", errors="replace") as fh:
@@ -16,6 +17,8 @@ if a.file:
 else:
     text = sys.stdin.buffer.read(100_000).decode("utf-8", "replace")
 found = check(text, a.sender)
+for x in found:
+    x["host"] = a.host or x["host"]
 if a.json:
     sys.stdout.write("".join(line(x) for x in found))
 else:

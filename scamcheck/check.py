@@ -32,6 +32,9 @@ LINK = re.compile(r"\b(?:https?://|www\.)[^\s<>\"']+|(?<![a-z0-9\u00a1-\uffff.-]
 # "Never share your OTP" is a warning. The "never" has to govern the matched words, not an earlier clause.
 NEGATED = re.compile(r"\b(never|do not|don't|will not|won't)( ever)?( ask( you)?( to| for)?)?( (transfer|move)\b[^,.;!?\n]*)?\s*$", re.I)
 
+# "Never share or send your OTP": the second verb is still part of the warning.
+ALSO_NEGATED = re.compile(r"\b(never|do not|don't|will not|won't)\b[^.!?,;:\n]*\b(or|nor)\s*$", re.I)
+
 # (severity, title, pattern, what to do)
 SIGNS = [
     ("high", "Asks you to reveal a one-time code or password",
@@ -114,16 +117,25 @@ def link_signs(link, named, speaking):
     return out or [("low", "Contains a link", "Check who really owns the address before opening it.")]
 
 
+def first_real(pattern, text, sev):
+    """The first match that is not part of a warning. After a negated one the search starts again one
+    letter further on, so "do not tell anyone, just send the OTP" still finds "send the OTP"."""
+    rx, pos = re.compile(pattern, re.I), 0
+    while m := rx.search(text, pos):
+        clause = re.split(r"[.!?,;:\n]", text[max(0, m.start() - 200):m.start()])[-1]
+        if sev != "high" or not (NEGATED.search(clause) or ALSO_NEGATED.search(clause)):
+            return m
+        pos = m.start() + 1
+    return None
+
+
 def check(text, sender=""):
     named = {n for n, (p, _) in BRANDS.items() if re.search(p, text, re.I)}
     found = []
     for sev, title, pattern, step in SIGNS:
-        for m in re.finditer(pattern, text, re.I):
-            clause = re.split(r"[.!?,;:\n]", text[:m.start()])[-1]
-            if (sev == "high" and NEGATED.search(clause)):
-                continue
+        m = first_real(pattern, text, sev)
+        if m:
             found.append((sev, title, m.group(0), step))
-            break
     speaking = {n for n in named if claims(n, text) or found}   # named, and pushing you to do something
     for link in dict.fromkeys(LINK.findall(text)):
         found += [(s, t, link, step) for s, t, step in link_signs(link, named, speaking)]
