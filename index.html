@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scam-Check: spot the scam signs in a message</title>
+<meta name="description" content="Paste in a suspicious SMS or chat message and see which scam signs are in it: look-alike links, requests for a one-time code, &quot;safe account&quot; transfers, app downloads, fake government senders. Built around names Singapore scammers borrow. Python 3.10+, no other packages.">
+<meta name="author" content="Balamurugan Devadarshan">
+<meta name="theme-color" content="#060b1f">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/terminal.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><div class="wrap">
+  <a class="who" href="https://devadd2105-max.github.io/"><span class="logo">BD</span><span><b>devadarshan</b>@sec:~/scam-check</span></a>
+  <nav class="nav" aria-label="On this page"><a href="#run-it">run it</a><a href="#test-results">test results</a><a href="#limits">limits</a></nav>
+</div></header>
+<main id="main" class="wrap">
+  <div class="term">
+    <div class="tb" aria-hidden="true"><i></i><i></i><i></i><span>~/scam-check — bash</span></div>
+    <div class="body">
+      <p class="prompt" aria-hidden="true"><b>$</b> ./scam-check --about<span class="cursor"></span></p>
+      <h1>Scam-Check</h1>
+      <p class="tagline">spot the scam signs in a message</p>
+      <p class="summary">Paste in a suspicious SMS or chat message and see which scam signs are in it: look-alike links, requests for a one-time code, "safe account" transfers, app downloads, fake government senders. Built around names Singapore scammers borrow. Python 3.10+, no other packages.</p>
+      <ul class="chips" aria-label="Topics"><li>scam messages</li><li>sms</li><li>python</li></ul>
+      <div class="actions"><a class="btn pri" href="https://github.com/devadd2105-max/Scam-Check">View the code</a><a class="btn sec" href="#run-it">Read on</a></div>
+    </div>
+  </div>
+  <ul class="stats" aria-label="Key facts"><li class="stat"><div class="v">15/15</div><div class="l">invented test messages</div><div class="n">not real ones</div></li><li class="stat"><div class="v">0</div><div class="l">links opened</div><div class="n">and nothing sent</div></li><li class="stat"><div class="v">1799</div><div class="l">ScamShield helpline</div><div class="n">if unsure</div></li></ul>
+  <section id="run-it" aria-labelledby="h-run-it"><h2 id="h-run-it">run it</h2><pre><code>python3 -m scamcheck samples/parcel.txt</code></pre><p>It never opens a link and sends nothing anywhere. If you are unsure, call the ScamShield helpline on 1799.</p></section><section id="test-results" aria-labelledby="h-test-results"><h2 id="h-test-results">test results</h2><p>It gets all 15 messages in <code>tests/cases.json</code> right. Those messages were invented while the rules were being written, so this shows the rules do what was meant, not how well they catch real scams.</p></section><section id="limits" aria-labelledby="h-limits"><h2 id="h-limits">limits</h2><ul class="log"><li><span>It has not been measured on real scam messages.</span></li><li><span>A polite message with no link and no request yet, the usual start of a long con, passes.</span></li><li><span>English only, and it knows only the brands listed in the code.</span></li><li><span>It cannot read calls, and it does not watch your phone. You have to paste the message in.</span></li></ul></section>
+</main>
+<footer><div class="wrap">
+  <span>Built by Balamurugan <b>Devadarshan</b></span>
+  <span><a href="https://devadd2105-max.github.io/">Portfolio</a> · <a href="https://github.com/devadd2105-max/Scam-Check">Source on GitHub</a></span>
+</div></footer>
+</body>
+</html>
