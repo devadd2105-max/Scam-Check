@@ -25,7 +25,12 @@ BANKS = {"DBS", "OCBC", "UOB"}
 SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "is.gd", "cutt.ly", "rb.gy", "t.ly", "shorturl.at", "s.id", "rebrand.ly", "tiny.cc"}
 CHEAP_ENDINGS = (".top", ".xyz", ".icu", ".cc", ".tk", ".ml", ".click", ".buzz", ".cfd", ".sbs", ".shop", ".live", ".vip", ".work")
 
-LINK = re.compile(r"\b(?:https?://|www\.)[^\s<>\"']+|\b(?:[a-z0-9\u00a1-\uffff-]+\.)+(?:com|sg|net|org|info|top|xyz|icu|cc|ly|me|click|shop|live|vip|sbs|cfd|io|co|apk)\b(?:/[^\s<>\"']*)?", re.I)
+ENDINGS = "com|sg|net|org|info|top|xyz|icu|cc|ly|me|click|shop|live|vip|sbs|cfd|io|co|apk|tk|ml|buzz|work|gy|gd|at|id|ru|cn|in|my|uk|au|hk"
+# A name is taken whole: "dbs.com-verify.ru" must not be read as "dbs.com".
+LINK = re.compile(r"\b(?:https?://|www\.)[^\s<>\"']+|(?<![a-z0-9\u00a1-\uffff.-])(?:[a-z0-9\u00a1-\uffff-]{1,63}\.){1,10}(?:" + ENDINGS +
+                  r")(?![\w-]|\.\w)(?:/[^\s<>\"']*)?", re.I)
+# "Never share your OTP" is a warning. The "never" has to govern the matched words, not an earlier clause.
+NEGATED = re.compile(r"\b(never|do not|don't|will not|won't)( ever)?( ask( you)?( to| for)?)?( (transfer|move)\b[^,.;!?\n]*)?\s*$", re.I)
 
 # (severity, title, pattern, what to do)
 SIGNS = [
@@ -60,6 +65,7 @@ SIGNS = [
 
 
 def domain_of(link):
+    link = link.replace("\\", "/")          # browsers read a backslash as a slash
     raw = link if "://" in link else "http://" + link
     try:
         parts = urlsplit(raw.rstrip(".,;:!?)]}"))
@@ -72,7 +78,13 @@ def belongs(host, real):
     return any(host == d or host.endswith("." + d) for d in real)
 
 
-def link_signs(link, named):
+def claims(name, text):
+    """Does the message speak as this organisation, rather than just mention it?"""
+    p = BRANDS[name][0]
+    return bool(re.search(r"^\W*(?:from\s+)?" + p + r"[^:\n]{0,25}:|\bthis is (?:the )?" + p + r"|[-\u2013]\s*" + p + r"\W*$", text, re.I))
+
+
+def link_signs(link, named, speaking):
     host, hidden = domain_of(link)
     if not host:
         return []
@@ -82,6 +94,9 @@ def link_signs(link, named):
             if named & BANKS and not hidden else []
     if hidden:
         out.append(("high", "Link hides its real address behind an @ sign", "Do not open it."))
+    before_query = link.lower().replace("\\", "/").split("?")[0]
+    if any(re.search(r"(?<![\w-])" + re.escape(d) + r"(?![\w-])", before_query) for d in real):
+        out.append(("high", "Link shows a real organisation's address but goes somewhere else", "Do not open it."))
     if re.fullmatch(r"[\d.]+", host):
         out.append(("high", "Link goes to a bare number address, not a name", "Do not open it."))
     if "xn--" in host or not host.isascii():
@@ -89,7 +104,7 @@ def link_signs(link, named):
     flat = host.translate(str.maketrans("0135", "oies")).replace("-", "")
     for name, (_, ds) in BRANDS.items():
         key = ds[0].split(".")[0]
-        if name in named or (len(key) >= 4 and key in flat):
+        if name in speaking or key in re.split(r"[.\-]", host) or (len(key) >= 4 and key in flat):
             out.append(("high", f"Link is not {name}'s own website", f"{name} uses {ds[0]}. Type that yourself."))
             break
     if host in SHORTENERS:
@@ -103,15 +118,16 @@ def check(text, sender=""):
     named = {n for n, (p, _) in BRANDS.items() if re.search(p, text, re.I)}
     found = []
     for sev, title, pattern, step in SIGNS:
-        m = re.search(pattern, text, re.I)
-        if m:
-            before = text[max(0, m.start() - 30):m.start()].lower()
-            if "OTP" not in title.upper() and "one-time" in title and re.search(r"\b(never|do not|don't|will not|won't)\b", before):
-                continue                      # "Never share your OTP" is the bank's own warning
+        for m in re.finditer(pattern, text, re.I):
+            clause = re.split(r"[.!?,;:\n]", text[:m.start()])[-1]
+            if (sev == "high" and NEGATED.search(clause)):
+                continue
             found.append((sev, title, m.group(0), step))
+            break
+    speaking = {n for n in named if claims(n, text) or found}   # named, and pushing you to do something
     for link in dict.fromkeys(LINK.findall(text)):
-        found += [(s, t, link, step) for s, t, step in link_signs(link, named)]
-    if sender and named & GOVERNMENT and sender.lower() != "gov.sg":
+        found += [(s, t, link, step) for s, t, step in link_signs(link, named, speaking)]
+    if sender and speaking & GOVERNMENT and sender.lower() != "gov.sg":
         found.append(("high", "Says it is from the government but the sender is not gov.sg", sender,
                       "Government SMS comes from the sender ID gov.sg. Some emergency and NS messages are exceptions."))
     order = {"high": 0, "medium": 1, "low": 2}
